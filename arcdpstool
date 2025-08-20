@@ -6,7 +6,7 @@ DLL=d3d11.dll
 DLL_BACKUP=$DLL.bak
 
 function bug_exit {
-	echo $message
+	echo $1
 	exit 1
 }
 
