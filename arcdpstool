@@ -1,0 +1,89 @@
+#!/bin/bash
+
+GW2_STEAM_PATH=$HOME/.steam/steam/steamapps/common/Guild\ Wars\ 2 #Need to quote this var when used in bash, zsh works fine
+GW2MOD_STEAM_PATH=$HOME/.steam/steam/steamapps/common/.gw2mod #This folder is for storing the mods when deactivated
+DLL=d3d11.dll
+DLL_BACKUP=$DLL.bak
+
+function bug_exit {
+	echo $message
+	exit 1
+}
+
+function verify_gw2resmod {
+	echo "asserting GW2 Reserve Mod folder exists"
+	ls -lha $GW2MOD_STEAM_PATH || mkdir $GW2MOD_STEAM_PATH
+}
+
+function backup {
+	echo "backing up arc\nchecking for old install in GW2 Mod folder"
+	ls -lha $GW2MOD_STEAM_PATH | grep $DLL && echo "backing up older version" & mv $GW2MOD_STEAM_PATH/$DLL $GW2MOD_STEAM_PATH/$DLL_BACKUP
+}
+
+function restore_backup {
+	ls -lha $GW2MOD_STEAM_PATH | grep $DLL_BACKUP || bug_exit "backup not found"
+
+	mv $GW2MOD_STEAM_PATH/$DLL_BACKUP $GW2MOD_STEAM_PATH/$DLL && echo "restore completed"
+}
+
+function activate_arc {
+	cp $GW2MOD_STEAM_PATH/$DLL "$GW2_STEAM_PATH"/$DLL || bug_exit "something went wrong copying arc to GW2 folder"
+}
+
+function deactivate_arc {
+	rm "$GW2_STEAM_PATH"/$DLL
+}
+
+function uninstall_arc {
+	deactivate_arc
+	rm $GW2MOD_STEAM_PATH/$DLL
+	rm $GW2MOD_STEAM_PATH/$DLL_BACKUP
+}
+
+function download_arc {
+	verify_gw2resmod
+	backup
+
+	echo "downloading arcdps"
+	curl -o $GW2MOD_STEAM_PATH/$DLL https://www.deltaconnected.com/arcdps/x64/d3d11.dll || bug_exit "something went wrong trying to download arcdps"
+}
+
+function help_text {
+	cat << EOF
+Welcome to arcdpstool! Please view the available options
+	download			(Only) downloads the latest version from deltaconnected
+	update				(You probably want this) Downloads and activates the latest version
+	activate			Activates arcdps mod
+	deactivate			Deactivates arcdps mod
+	uninstall			Completely removes arcdps
+EOF
+}
+
+
+case $1 in
+	activate)
+		activate_arc
+		;;
+	deactivate)
+		deactivate_arc
+		;;
+	download)
+		download_arc
+		;;
+	update)
+		deactivate_arc
+		download_arc
+		activate_arc
+		;;
+	install)
+		download_arc
+		activate_arc
+		;;
+	uninstall)
+		uninstall_arc
+		;;
+	*)
+		help_text
+		;;
+esac
+
